@@ -65,3 +65,7 @@ Sem6/
 #GPT files
 AGENTS.md
 history.md
+
+# Build artifacts
+build/
+.gradle/
