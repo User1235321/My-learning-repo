@@ -1,6 +1,7 @@
 import argparse
 from datetime import datetime
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import time
@@ -87,11 +88,21 @@ def run(keys):
                      highlightthickness=2, highlightcolor='blue', padx=40, pady=20)
     field.pack(padx=20, pady=10)
     active = {}
+    received = set()
+    process = None
+    output = None
+    variant = tk.StringVar(value='1')
 
     def down(event):
-        key = event.char.lower() if event.char.isprintable() else event.keysym.lower()
-        if not key or key in ('?', '??', 'nosymbol') and not event.char.isprintable():
-            key = f'keycode_{event.keycode}'
+        symbol = event.keysym.lower()
+        if symbol == 'space':
+            key = 'space'
+        elif event.char.isprintable():
+            key = event.char.lower()
+        else:
+            key = {'return': 'enter', 'escape': 'esc', 'kp_enter': 'enter'}.get(symbol, symbol)
+            if not key or key in ('?', '??', 'nosymbol'):
+                key = f'keycode_{event.keycode}'
         if event.keycode not in active and events.down(key):
             active[event.keycode] = key
             description.set('Выбранные клавиши: ' + ', '.join(sorted(events.keys)))
@@ -101,13 +112,107 @@ def run(keys):
     def release(event):
         key = active.pop(event.keycode, None)
         if key is not None and events.release(key):
+            if process is not None:
+                received.add(key)
             status.set(f'Отпущена: {key}')
         return 'break'
+
+    def stop_kd():
+        nonlocal process, output
+        if process is None:
+            return
+        if process.poll() is None:
+            try:
+                subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               creationflags=subprocess.CREATE_NO_WINDOW, timeout=5)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+            if process.poll() is None:
+                process.terminate()
+        process = None
+        if output is not None:
+            output.close()
+            output = None
+        start_button.configure(state='normal')
 
     def leave(event):
         active.clear()
         events.pressed.clear()
-        status.set('Ввод приостановлен: выберите поле')
+        if process is not None:
+            stop_kd()
+            status.set('KD остановлена: поле тестового ввода потеряло фокус')
+        else:
+            status.set('Ввод приостановлен: выберите поле')
+
+    def poll_kd():
+        nonlocal process, output
+        if process is None:
+            return
+        code = process.poll()
+        if code is None:
+            root.after(100, poll_kd)
+            return
+        process = None
+        output.seek(0)
+        details = output.read().decode('utf-8', errors='replace').strip()
+        output.close()
+        output = None
+        start_button.configure(state='normal')
+        if code != 0:
+            status.set(f'KD: ошибка {code}. {details[-200:]}')
+        else:
+            status.set(f'KD завершена. Записано клавиш: {len(received)} из {KEY_COUNT}.')
+
+    def launch_kd(number):
+        nonlocal process, output
+        if field.focus_get() is not field:
+            start_button.configure(state='normal')
+            status.set('Выберите поле тестового ввода и повторите запуск')
+            return
+        executable = events.path.parent / 'KD.exe'
+        if not executable.is_file():
+            start_button.configure(state='normal')
+            status.set('Поместите KD.exe рядом с Lab3.exe')
+            return
+        active.clear()
+        events.pressed.clear()
+        received.clear()
+        if events.automatic:
+            events.keys.clear()
+            description.set('Ожидание пяти различных тестовых клавиш')
+        output = tempfile.TemporaryFile()
+        try:
+            with tempfile.TemporaryFile() as variant_input:
+                variant_input.write(f'{number}\n'.encode('ascii'))
+                variant_input.seek(0)
+                process = subprocess.Popen([str(executable)], cwd=executable.parent,
+                                           stdin=variant_input, stdout=output, stderr=subprocess.STDOUT,
+                                           creationflags=subprocess.CREATE_NO_WINDOW)
+        except OSError as error:
+            output.close()
+            output = None
+            start_button.configure(state='normal')
+            status.set(f'Не удалось запустить KD: {error}')
+            return
+        status.set(f'KD запущена, вариант {number}. Не переключайте окно.')
+        root.after(100, poll_kd)
+
+    def start_kd():
+        try:
+            number = int(variant.get())
+        except ValueError:
+            number = 0
+        if not 1 <= number <= 20:
+            status.set('Введите номер варианта от 1 до 20')
+            return
+        start_button.configure(state='disabled')
+        field.focus_set()
+        root.after_idle(lambda: launch_kd(number))
+
+    def close():
+        stop_kd()
+        root.destroy()
 
     field.bind('<Button-1>', lambda event: field.focus_set())
     field.bind('<FocusIn>', lambda event: status.set('Нажмите тестовую клавишу'))
@@ -115,8 +220,16 @@ def run(keys):
     field.bind('<KeyPress>', down)
     field.bind('<KeyRelease>', release)
 
-    root.protocol('WM_DELETE_WINDOW', root.destroy)
-    tk.Button(root, text='Остановить', command=root.destroy).pack(pady=10)
+    if sys.platform == 'win32':
+        controls = tk.Frame(root)
+        controls.pack(pady=5)
+        tk.Label(controls, text='Вариант KD:').pack(side='left')
+        tk.Spinbox(controls, from_=1, to=20, textvariable=variant, width=4).pack(side='left', padx=5)
+        start_button = tk.Button(controls, text='Запустить KD.exe', command=start_kd)
+        start_button.pack(side='left')
+
+    root.protocol('WM_DELETE_WINDOW', close)
+    tk.Button(root, text='Остановить', command=close).pack(pady=10)
     field.focus_set()
     try:
         root.mainloop()
