@@ -20,7 +20,7 @@ class EventLog:
         directory = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
         self.path = directory / 'log.txt' if path is None else Path(path)
         self.pressed = set()
-        self.file = self.path.open('a', encoding='utf-8')
+        self.file = self.path.open('a', encoding='utf-8-sig')
         self.write(f'Program start at {timestamp()}')
 
     def write(self, text):
@@ -62,7 +62,7 @@ def test(keys):
     events.down(other)
     events.release(other)
     events.stop()
-    lines = events.path.read_text(encoding='utf-8').splitlines()
+    lines = events.path.read_text(encoding='utf-8-sig').splitlines()
     expected = [f"{action} '{key}'" for key in sample for action in ('down', 'release')]
     actual = [line.split(' ', 2)[2] for line in lines[1:-1]]
     if actual != expected or not lines[0].startswith('Program start at ') or not lines[-1].startswith('Program stop at '):
@@ -76,28 +76,48 @@ def run(keys):
     root = tk.Tk()
     root.title('ЛР3 — регистрация тестовых клавиш')
     events = EventLog(keys)
-    tk.Label(root, text='События записываются только в этом окне.').pack(padx=20, pady=12)
+    tk.Label(root, text='Нажмите на поле для ввода тестовых клавиш.').pack(padx=20, pady=12)
     description = tk.StringVar(value='Выбранные клавиши: ' + ', '.join(keys) if keys else 'Ожидание пяти различных тестовых клавиш')
     tk.Label(root, textvariable=description).pack(padx=10, pady=5)
     status = tk.StringVar(value='Нажмите тестовую клавишу')
     tk.Label(root, textvariable=status).pack(pady=5)
     tk.Label(root, text=str(events.path)).pack(padx=10, pady=5)
 
+    field = tk.Label(root, text='Поле тестового ввода', relief='sunken', takefocus=True,
+                     highlightthickness=2, highlightcolor='blue', padx=40, pady=20)
+    field.pack(padx=20, pady=10)
+    active = {}
+
     def down(event):
-        if events.down(event.keysym.lower()):
+        key = event.char.lower() if event.char.isprintable() else event.keysym.lower()
+        if not key or key in ('?', '??', 'nosymbol') and not event.char.isprintable():
+            key = f'keycode_{event.keycode}'
+        if event.keycode not in active and events.down(key):
+            active[event.keycode] = key
             description.set('Выбранные клавиши: ' + ', '.join(sorted(events.keys)))
-            status.set(f'Нажата: {event.keysym}')
+            status.set(f'Нажата: {key}')
+        return 'break'
 
     def release(event):
-        if events.release(event.keysym.lower()):
-            status.set(f'Отпущена: {event.keysym}')
+        key = active.pop(event.keycode, None)
+        if key is not None and events.release(key):
+            status.set(f'Отпущена: {key}')
+        return 'break'
 
-    root.bind('<KeyPress>', down)
-    root.bind('<KeyRelease>', release)
+    def leave(event):
+        active.clear()
+        events.pressed.clear()
+        status.set('Ввод приостановлен: выберите поле')
+
+    field.bind('<Button-1>', lambda event: field.focus_set())
+    field.bind('<FocusIn>', lambda event: status.set('Нажмите тестовую клавишу'))
+    field.bind('<FocusOut>', leave)
+    field.bind('<KeyPress>', down)
+    field.bind('<KeyRelease>', release)
 
     root.protocol('WM_DELETE_WINDOW', root.destroy)
     tk.Button(root, text='Остановить', command=root.destroy).pack(pady=10)
-    root.focus_set()
+    field.focus_set()
     try:
         root.mainloop()
     finally:
