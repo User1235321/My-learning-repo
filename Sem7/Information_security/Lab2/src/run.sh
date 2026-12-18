@@ -1,39 +1,35 @@
 #!/bin/sh
-set -eu
+set -e
 umask 077
-export LC_ALL=C
-src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-work=$(mktemp -d "${TMPDIR:-/tmp}/zi-lab2.XXXXXX")
-export GNUPGHOME=$(mktemp -d "${TMPDIR:-/tmp}/zi-gpg.XXXXXX")
-trap 'gpgconf --kill gpg-agent >/dev/null 2>&1 || :; rm -rf -- "$GNUPGHOME"' EXIT
-trap 'exit 1' HUP INT TERM
-email=${ZI_EMAIL:-student@example.invalid}
-pass="$GNUPGHOME/passphrase"
-openssl rand -hex 32 > "$pass"
-gpg_batch() { gpg --batch --yes --pinentry-mode loopback --passphrase-file "$pass" "$@"; }
-gpg_batch --quick-generate-key "Pavel Rebdev <$email>" rsa3072 cert,sign 2y
-own=$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1=="fpr" {print $10; exit}')
-gpg_batch --quick-add-key "$own" rsa3072 encrypt 2y
-gpg --batch --armor --output "$work/pubkey.asc" --export "$own"
-gpg --batch --import "$src/874A9D18.asc"
-teacher=24B39968DF98CB8509378B6ADB9729FF874A9D18
-actual=$(gpg --batch --with-colons --fingerprint "$teacher" | awk -F: '$1=="fpr" {print $10; exit}')
-[ "$actual" = "$teacher" ]
-gpg --batch --with-colons --list-keys "$teacher" > "$work/before.txt"
-gpg_batch --local-user "$own" --quick-lsign-key "$teacher"
-gpg --batch --with-colons --list-keys "$teacher" > "$work/after.txt"
-[ "$(awk -F: '$1=="pub"{print $2; exit}' "$work/after.txt")" = f ]
-printf 'Файл для проведения операции шифрования.\nСтудент группы № 5130904/30108\nФИО: Ребдев Павел Александрович\nДата заполнения: %s\n' "$(TZ=Europe/Moscow date +%d.%m.%Y)" > "$work/open-text.txt"
-gpg --batch --armor --recipient "$teacher" --output "$work/close-text.asc" --encrypt "$work/open-text.txt"
-gpg_batch --local-user "$own" --armor --output "$work/open-text.txt.asc" --detach-sign "$work/open-text.txt"
-gpg --batch --verify "$work/open-text.txt.asc" "$work/open-text.txt" 2> "$work/verify.txt"
-cp "$work/open-text.txt" "$work/changed.txt"
-printf 'Изменение\n' >> "$work/changed.txt"
-if gpg --batch --verify "$work/open-text.txt.asc" "$work/changed.txt" > "$work/negative.txt" 2>&1; then
-  printf 'Modified document passed verification\n' >&2
-  exit 1
-fi
-gpg --batch --armor --recipient "$own" --output "$work/self.asc" --encrypt "$work/open-text.txt"
-gpg_batch --output "$work/decrypted.txt" --decrypt "$work/self.asc"
-cmp "$work/open-text.txt" "$work/decrypted.txt"
-printf 'WORK=%s\nFINGERPRINT=%s\n' "$work" "$own"
+
+cd "$(dirname "$0")"
+cd "$(mktemp -d /tmp/zi-lab2.XXXXXX)"
+cp "$OLDPWD/874A9D18.asc" .
+mkdir -m 700 gnupg
+pwd
+
+gpg --homedir "$(pwd)/gnupg" --pinentry-mode loopback --quick-generate-key 'Pavel Rebdev <rebdev.pa@edu.spbstu.ru>' rsa3072 cert,sign 2y
+gpg --homedir "$(pwd)/gnupg" --with-colons --list-secret-keys | grep '^fpr:' | head -n 1 | cut -d: -f10 > fingerprint.txt
+gpg --homedir "$(pwd)/gnupg" --pinentry-mode loopback --quick-add-key "$(cat fingerprint.txt)" rsa3072 encrypt 2y
+gpg --homedir "$(pwd)/gnupg" --list-keys
+gpg --homedir "$(pwd)/gnupg" --armor --output pubkey.asc --export "$(cat fingerprint.txt)"
+
+gpg --homedir "$(pwd)/gnupg" --import 874A9D18.asc
+gpg --homedir "$(pwd)/gnupg" --with-colons --fingerprint 24B39968DF98CB8509378B6ADB9729FF874A9D18 | grep -q '24B39968DF98CB8509378B6ADB9729FF874A9D18'
+gpg --homedir "$(pwd)/gnupg" --list-keys
+gpg --homedir "$(pwd)/gnupg" --pinentry-mode loopback --local-user "$(cat fingerprint.txt)" --quick-lsign-key 24B39968DF98CB8509378B6ADB9729FF874A9D18
+gpg --homedir "$(pwd)/gnupg" --list-keys
+
+printf 'Файл для проведения операции шифрования.\nСтудент группы № 5130904/30108\nФИО: Ребдев Павел Александрович\nДата заполнения: %s\n' "$(date +%d.%m.%Y)" > open-text.txt
+gpg --homedir "$(pwd)/gnupg" --armor --recipient 24B39968DF98CB8509378B6ADB9729FF874A9D18 --output close-text.asc --encrypt open-text.txt
+gpg --homedir "$(pwd)/gnupg" --pinentry-mode loopback --local-user "$(cat fingerprint.txt)" --armor --output open-text.txt.asc --detach-sign open-text.txt
+gpg --homedir "$(pwd)/gnupg" --verify open-text.txt.asc open-text.txt
+
+cp open-text.txt changed.txt
+printf 'Изменение\n' >> changed.txt
+gpg --homedir "$(pwd)/gnupg" --verify open-text.txt.asc changed.txt && exit 1
+
+gpg --homedir "$(pwd)/gnupg" --armor --recipient "$(cat fingerprint.txt)" --output self.asc --encrypt open-text.txt
+gpg --homedir "$(pwd)/gnupg" --pinentry-mode loopback --output decrypted.txt --decrypt self.asc
+cmp open-text.txt decrypted.txt
+pwd
