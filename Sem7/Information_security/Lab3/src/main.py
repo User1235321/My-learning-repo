@@ -1,6 +1,7 @@
 import argparse
 from datetime import datetime
 from pathlib import Path
+import sys
 import tempfile
 import time
 
@@ -13,13 +14,13 @@ def timestamp():
 
 
 class EventLog:
-    def __init__(self, keys=()):
+    def __init__(self, keys=(), path=None):
         self.keys = set(keys)
         self.automatic = not keys
-        stamp = datetime.now().strftime('%Y%m%d-%H%M%S-')
-        self.path = Path(tempfile.mkdtemp(prefix=stamp)) / 'log.txt'
+        directory = Path(sys.executable if getattr(sys, 'frozen', False) else __file__).resolve().parent
+        self.path = directory / 'log.txt' if path is None else Path(path)
         self.pressed = set()
-        self.file = self.path.open('x', encoding='utf-8')
+        self.file = self.path.open('a', encoding='utf-8')
         self.write(f'Program start at {timestamp()}')
 
     def write(self, text):
@@ -49,7 +50,7 @@ class EventLog:
 
 
 def test(keys):
-    events = EventLog(keys)
+    events = EventLog(keys, Path(tempfile.mkdtemp()) / 'log.txt')
     sample = keys or TEST_KEYS
     for key in sample:
         events.down(key)
