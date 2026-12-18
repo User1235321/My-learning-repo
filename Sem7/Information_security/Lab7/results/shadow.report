@@ -1,0 +1,10 @@
+
+File Report
+===============================================
+# date time file syscall success exe auid event
+===============================================
+1. 12/18/26 06:17:57 /etc/ sendto yes /usr/sbin/auditctl zi 152
+2. 12/18/26 06:17:57 /etc/shadow openat yes /usr/sbin/useradd zi 155
+3. 12/18/26 06:17:57 /etc/ rename yes /usr/sbin/useradd zi 159
+4. 12/18/26 06:17:57 /etc/shadow openat yes /usr/sbin/usermod zi 167
+5. 12/18/26 06:17:57 /etc/ rename yes /usr/bin/passwd zi 172

@@ -1,0 +1,35 @@
+----
+type=PROCTITLE msg=audit(12/18/26 06:17:57.083:152) : proctitle=auditctl -w /etc/shadow -p w -k etc_shadow 
+type=PATH msg=audit(12/18/26 06:17:57.083:152) : item=0 name=/etc/ inode=121 dev=fe:01 mode=dir,755 ouid=root ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/18/26 06:17:57.083:152) : cwd=/home/zi 
+type=SOCKADDR msg=audit(12/18/26 06:17:57.083:152) : saddr={ saddr_fam=netlink nlnk-fam=16 nlnk-pid=0 } 
+type=SYSCALL msg=audit(12/18/26 06:17:57.083:152) : arch=x86_64 syscall=sendto success=yes exit=1080 a0=0x4 a1=0x7ffc8800f3d0 a2=0x438 a3=0x0 items=1 ppid=1256 pid=1405 auid=zi uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=pts0 ses=6 comm=auditctl exe=/usr/sbin/auditctl subj=unconfined key=(null) 
+type=CONFIG_CHANGE msg=audit(12/18/26 06:17:57.083:152) : auid=zi ses=6 subj=unconfined op=add_rule key=etc_shadow list=exit res=yes 
+----
+type=PROCTITLE msg=audit(12/18/26 06:17:57.195:155) : proctitle=useradd -m -U -s /bin/sh zi7u1256 
+type=PATH msg=audit(12/18/26 06:17:57.195:155) : item=0 name=/etc/shadow inode=25437 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/18/26 06:17:57.195:155) : cwd=/home/zi 
+type=SYSCALL msg=audit(12/18/26 06:17:57.195:155) : arch=x86_64 syscall=openat success=yes exit=10 a0=AT_FDCWD a1=0x555e3b3324c0 a2=O_RDWR|O_NOCTTY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC a3=0x0 items=1 ppid=1256 pid=1414 auid=zi uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=pts0 ses=6 comm=useradd exe=/usr/sbin/useradd subj=unconfined key=etc_shadow 
+----
+type=PROCTITLE msg=audit(12/18/26 06:17:57.219:159) : proctitle=useradd -m -U -s /bin/sh zi7u1256 
+type=PATH msg=audit(12/18/26 06:17:57.219:159) : item=4 name=/etc/shadow inode=25439 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=CREATE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.219:159) : item=3 name=/etc/shadow inode=25437 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=DELETE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.219:159) : item=2 name=/etc/shadow+ inode=25439 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=DELETE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.219:159) : item=1 name=/etc/ inode=121 dev=fe:01 mode=dir,755 ouid=root ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.219:159) : item=0 name=/etc/ inode=121 dev=fe:01 mode=dir,755 ouid=root ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/18/26 06:17:57.219:159) : cwd=/home/zi 
+type=SYSCALL msg=audit(12/18/26 06:17:57.219:159) : arch=x86_64 syscall=rename success=yes exit=0 a0=0x7ffdc7593e70 a1=0x555e3b3324c0 a2=0x7ffdc7593de0 a3=0x100 items=5 ppid=1256 pid=1414 auid=zi uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=pts0 ses=6 comm=useradd exe=/usr/sbin/useradd subj=unconfined key=etc_shadow 
+----
+type=PROCTITLE msg=audit(12/18/26 06:17:57.399:167) : proctitle=usermod -aG zi7g1256 zi7u1256 
+type=PATH msg=audit(12/18/26 06:17:57.399:167) : item=0 name=/etc/shadow inode=25439 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=NORMAL cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/18/26 06:17:57.399:167) : cwd=/home/zi 
+type=SYSCALL msg=audit(12/18/26 06:17:57.399:167) : arch=x86_64 syscall=openat success=yes exit=6 a0=AT_FDCWD a1=0x560b9e0b7420 a2=O_RDWR|O_NOCTTY|O_NONBLOCK|O_NOFOLLOW|O_CLOEXEC a3=0x0 items=1 ppid=1256 pid=1423 auid=zi uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=pts0 ses=6 comm=usermod exe=/usr/sbin/usermod subj=unconfined key=etc_shadow 
+----
+type=PROCTITLE msg=audit(12/18/26 06:17:57.879:172) : proctitle=passwd zi7u1256 
+type=PATH msg=audit(12/18/26 06:17:57.879:172) : item=4 name=/etc/shadow inode=25048 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=CREATE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.879:172) : item=3 name=/etc/shadow inode=25439 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=DELETE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.879:172) : item=2 name=/etc/nshadow inode=25048 dev=fe:01 mode=file,640 ouid=root ogid=shadow rdev=00:00 nametype=DELETE cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.879:172) : item=1 name=/etc/ inode=121 dev=fe:01 mode=dir,755 ouid=root ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=PATH msg=audit(12/18/26 06:17:57.879:172) : item=0 name=/etc/ inode=121 dev=fe:01 mode=dir,755 ouid=root ogid=root rdev=00:00 nametype=PARENT cap_fp=none cap_fi=none cap_fe=0 cap_fver=0 cap_frootid=0 
+type=CWD msg=audit(12/18/26 06:17:57.879:172) : cwd=/home/zi 
+type=SYSCALL msg=audit(12/18/26 06:17:57.879:172) : arch=x86_64 syscall=rename success=yes exit=0 a0=0x7f21ae86657a a1=0x7f21ae866502 a2=0x556e46fcd010 a3=0x0 items=5 ppid=1256 pid=1428 auid=zi uid=root gid=root euid=root suid=root fsuid=root egid=root sgid=root fsgid=root tty=pts0 ses=6 comm=passwd exe=/usr/bin/passwd subj=unconfined key=etc_shadow 

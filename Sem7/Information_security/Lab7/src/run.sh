@@ -73,7 +73,7 @@ auditctl -l > "$work/rules.txt"
 for rule in etc_group etc_passwd etc_shadow; do
   grep -q "$rule" "$work/rules.txt"
 done
-start_date=$(date +%m/%d/%Y)
+start_date=$(date +%x)
 start_time=$(date +%H:%M:%S)
 useradd -m -U -s /bin/sh "$student"
 student_created=1
