@@ -1,4 +1,2 @@
 #!/bin/sh
-set -eu
-src=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-exec python3 "$src/main.py" "$@"
+exec python3 "$(dirname "$0")/main.py" "$@"

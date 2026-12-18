@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile
 import time
 
-KEYS = ('a', 's', 'd', 'f', 'g')
+TEST_KEYS = ('a', 's', 'd', 'f', 'g')
+KEY_COUNT = 5
 
 
 def timestamp():
@@ -12,7 +13,9 @@ def timestamp():
 
 
 class EventLog:
-    def __init__(self):
+    def __init__(self, keys=()):
+        self.keys = set(keys)
+        self.automatic = not keys
         stamp = datetime.now().strftime('%Y%m%d-%H%M%S-')
         self.path = Path(tempfile.mkdtemp(prefix=stamp)) / 'log.txt'
         self.pressed = set()
@@ -24,14 +27,20 @@ class EventLog:
         self.file.flush()
 
     def down(self, key):
-        if key in KEYS and key not in self.pressed:
+        if self.automatic and key not in self.keys and len(self.keys) < KEY_COUNT:
+            self.keys.add(key)
+        if key in self.keys and key not in self.pressed:
             self.pressed.add(key)
             self.write(f"{timestamp()} down '{key}'")
+            return True
+        return False
 
     def release(self, key):
         if key in self.pressed:
             self.pressed.remove(key)
             self.write(f"{timestamp()} release '{key}'")
+            return True
+        return False
 
     def stop(self):
         self.pressed.clear()
@@ -39,48 +48,51 @@ class EventLog:
         self.file.close()
 
 
-def test():
-    events = EventLog()
-    for key in KEYS:
+def test(keys):
+    events = EventLog(keys)
+    sample = keys or TEST_KEYS
+    for key in sample:
         events.down(key)
         events.down(key)
         time.sleep(0.01)
         events.release(key)
         events.release(key)
-    events.down('x')
-    events.release('x')
+    other = next(key for key in ('x', 'y', 'z', '1', '2', '3') if key not in sample)
+    events.down(other)
+    events.release(other)
     events.stop()
     lines = events.path.read_text(encoding='utf-8').splitlines()
-    expected = [f"{action} '{key}'" for key in KEYS for action in ('down', 'release')]
+    expected = [f"{action} '{key}'" for key in sample for action in ('down', 'release')]
     actual = [line.split(' ', 2)[2] for line in lines[1:-1]]
     if actual != expected or not lines[0].startswith('Program start at ') or not lines[-1].startswith('Program stop at '):
         raise RuntimeError('Event log mismatch')
     print(events.path)
 
 
-def run():
+def run(keys):
     import tkinter as tk
 
     root = tk.Tk()
     root.title('ЛР3 — регистрация тестовых клавиш')
-    events = EventLog()
-    tk.Label(root, text='События фиксируются только в этом окне.\nТестовые клавиши: A, S, D, F, G.').pack(padx=20, pady=12)
+    events = EventLog(keys)
+    tk.Label(root, text='События записываются только в этом окне.').pack(padx=20, pady=12)
+    description = tk.StringVar(value='Выбранные клавиши: ' + ', '.join(keys) if keys else 'Ожидание пяти различных тестовых клавиш')
+    tk.Label(root, textvariable=description).pack(padx=10, pady=5)
     status = tk.StringVar(value='Нажмите тестовую клавишу')
     tk.Label(root, textvariable=status).pack(pady=5)
     tk.Label(root, text=str(events.path)).pack(padx=10, pady=5)
 
     def down(event):
-        events.down(event.keysym.lower())
-        status.set(f'Нажата: {event.keysym.upper()}')
+        if events.down(event.keysym.lower()):
+            description.set('Выбранные клавиши: ' + ', '.join(sorted(events.keys)))
+            status.set(f'Нажата: {event.keysym}')
 
     def release(event):
-        events.release(event.keysym.lower())
-        status.set(f'Отпущена: {event.keysym.upper()}')
+        if events.release(event.keysym.lower()):
+            status.set(f'Отпущена: {event.keysym}')
 
-    for key in KEYS:
-        for symbol in (key, key.upper()):
-            root.bind(f'<KeyPress-{symbol}>', down)
-            root.bind(f'<KeyRelease-{symbol}>', release)
+    root.bind('<KeyPress>', down)
+    root.bind('<KeyRelease>', release)
 
     root.protocol('WM_DELETE_WINDOW', root.destroy)
     tk.Button(root, text='Остановить', command=root.destroy).pack(pady=10)
@@ -95,11 +107,15 @@ def run():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--test', action='store_true')
+    parser.add_argument('--keys', nargs=KEY_COUNT, metavar='KEY')
     args = parser.parse_args()
+    keys = tuple(key.lower() for key in args.keys) if args.keys else ()
+    if keys and (len(set(keys)) != KEY_COUNT or any(not key for key in keys)):
+        parser.error('Specify five distinct nonempty keys')
     if args.test:
-        test()
+        test(keys)
     else:
-        run()
+        run(keys)
 
 
 if __name__ == '__main__':
